@@ -19,13 +19,13 @@ export const register = async (req: Request, res: Response) => {
   }
   try {
     const hashedPassword = await bcrypt.hash(password, 10);
-
+    
     await prisma.user.create({
       data: { email, name, password: hashedPassword },
     });
 
     res.send(`user created successfully ${name} ${email}`);
-
+    
   } catch (error) {
     console.error('Unable to create user:', error);
     return res.status(500).json({ message: 'Internal server error' });
@@ -59,7 +59,7 @@ export const loginUser = async (req: Request, res: Response) => {
 
     // 4. Generate a JWT token so the user stays authenticated
     const token = jwt.sign(
-      { id: person.id, email: person.email },
+      { userId: person.id, email: person.email },
       process.env.JWT_SECRET as string,
       { expiresIn: '1h' }
     );
@@ -86,23 +86,31 @@ export const getAllUsers = async (req: Request, res: Response) => {
     res.send(html);
 };
 
-export const getMe = async (req: Request, res: Response) => {
-  if (!req.user) {
-    return res.status(401).json({ message: 'Authentication required' });
-  }
-
-  const user = await prisma.user.findUnique({
-    where: { id: req.user.id },
-    select: { id: true, email: true, name: true },
-  });
-
-  if (!user) {
-    return res.status(404).json({ message: 'User not found' });
-  }
-
-  return res.status(200).json({ user });
-};
-
 export const logoutUser = async (req: Request, res: Response) => {
      return res.status(200).json({ message: 'Logged out successfully' });
 }
+
+export const getMe = async (req: Request, res: Response) => {
+  const userId = req.user?.id; // Assuming you have a middleware that sets req.user
+
+  if (!userId) {
+    return res.status(401).json({ message: 'Unauthorized' });
+  }
+
+  try {
+    const user = await prisma.user.findUnique({
+      where: { id: userId },
+      select: { id: true, email: true, name: true }, // Select only necessary fields
+    });
+
+    if (!user) {
+      return res.status(404).json({ message: 'User not found' });
+    }
+
+    return res.status(200).json({ user });
+  } catch (err) {
+    console.error('Unable to fetch user:', err);
+    return res.status(500).json({ message: 'Internal server error' });
+  }
+};
+

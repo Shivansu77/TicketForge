@@ -1,9 +1,9 @@
 import express from 'express';
-
 const router = express.Router();
 
-router.get('/', (_req, res) => {
-  res.status(200).json({ message: 'Events route is working' });
-});
+import {createEvent, getAllEvents} from './eventsController';
+
+router.post('/createEvent', createEvent);
+router.get('/getAllEvents', getAllEvents);
 
 export default router;
