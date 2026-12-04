@@ -1,9 +1,11 @@
 import express from "express";
-import { createUser, getAllUsers, updateUser } from "./authController";
+import { getAllUsers,getMe,loginUser,logoutUser,register} from "./authController";
 const router = express.Router();
 
-router.post('/createUser', createUser);
 router.get('/getAllUsers', getAllUsers);
-router.put('/updateUser/:email', updateUser);
+router.post('/getMe', getMe);
+router.post('/register', register);
+router.post('/login', loginUser);
+router.post('/logout', logoutUser);
 
 export default router;

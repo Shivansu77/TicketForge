@@ -7,11 +7,62 @@ datasource db {
   provider = "postgresql"
 }
 
+enum Role {
+  USER
+  ORGANIZER
+  ADMIN
+}
+
+enum EventStatus {
+  DRAFT
+  PUBLISHED
+  CANCELLED
+}
+
+enum SeatStatus {
+  AVAILABLE
+  HELD
+  BOOKED
+}
+
 model User {
   id        Int      @id @default(autoincrement())
   email     String   @unique
   name      String?
+  password  String
+  role      Role     @default(USER)
   createdAt DateTime @default(now())
+  events    Event[]
 }
 
-// more models below
+model Event {
+  id          Int         @id @default(autoincrement())
+  title       String
+  description String?
+  date        DateTime
+  location    String
+  priceCents  Int
+  status      EventStatus @default(PUBLISHED)
+  organizerId Int
+  organizer   User        @relation(fields: [organizerId], references: [id])
+  seats       Seat[]
+  createdAt   DateTime    @default(now())
+
+  @@index([date, id])
+  @@index([organizerId])
+}
+
+model Seat {
+  id        Int        @id @default(autoincrement())
+  eventId   Int
+  event     Event      @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  section   String
+  row       Int
+  number    Int
+  status    SeatStatus @default(AVAILABLE)
+  heldUntil DateTime?
+  version   Int        @default(0)
+
+  @@unique([eventId, section, row, number])
+  @@index([eventId, status])
+}

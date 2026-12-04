@@ -1,15 +1,83 @@
 import express, { Request, Response } from 'express';
 import { prisma } from '../../lib/prisma';
+import bcrypt from 'bcryptjs';
+import jwt from 'jsonwebtoken';
 
-export const createUser = async (req: Request, res: Response) => {
-  const { email, name } = req.body;
+export const register = async (req: Request, res: Response) => {
+  const { email, name , password } = req.body;
 
-  await prisma.user.create({
-    data: { email, name },
+  if (!email || !password) {
+    return res.status(400).json({ message: 'Email and password are required' });
+  }
+
+  const existingUser = await prisma.user.findUnique({
+    where: { email },
   });
 
-  res.send(`user created successfully ${name} ${email}`);
+  if (existingUser) {
+    return res.status(400).json({ message: 'User already exists' });
+  }
+  try {
+    const hashedPassword = await bcrypt.hash(password, 10);
+
+    await prisma.user.create({
+      data: { email, name, password: hashedPassword },
+    });
+
+    res.send(`user created successfully ${name} ${email}`);
+
+  } catch (error) {
+    console.error('Unable to create user:', error);
+    return res.status(500).json({ message: 'Internal server error' });
+  }
 };
+
+
+export const loginUser = async (req: Request, res: Response) => {
+  const { email, password } = req.body;
+
+  if (!email || !password) {
+    return res.status(400).json({ message: 'Email and password are required' });
+  }
+
+  try {
+    // 1. Use `await` and `findUnique` with `where`
+    const person = await prisma.user.findUnique({
+      where: { email },
+    });
+
+    // 2. Handle user not found
+    if (!person) {
+      return res.status(401).json({ message: 'Invalid email or password' });
+    }
+
+    // 3. Compare hashed password securely (never plain-text ===)
+    const isPasswordValid = await bcrypt.compare(password, person.password);
+    if (!isPasswordValid) {
+      return res.status(401).json({ message: 'Invalid email or password' });
+    }
+
+    // 4. Generate a JWT token so the user stays authenticated
+    const token = jwt.sign(
+      { id: person.id, email: person.email },
+      process.env.JWT_SECRET as string,
+      { expiresIn: '1h' }
+    );
+
+    return res.status(200).json({
+      message: 'User logged in successfully',
+      token,
+      user: {
+        id: person.id,
+        email: person.email,
+      },
+    });
+  } catch (err) {
+    console.error('Unable to login:', err);
+    return res.status(500).json({ message: 'Internal server error' });
+  }
+};
+
 
 
 export const getAllUsers = async (req: Request, res: Response) => {
@@ -18,25 +86,23 @@ export const getAllUsers = async (req: Request, res: Response) => {
     res.send(html);
 };
 
-export const updateUser = async (req: Request, res: Response) => {
-    const email = decodeURIComponent(req.params.email as string);
-    const name = req.body?.name;
+export const getMe = async (req: Request, res: Response) => {
+  if (!req.user) {
+    return res.status(401).json({ message: 'Authentication required' });
+  }
 
-    if (!name || typeof name !== 'string') {
-        return res.status(400).send('name is required in JSON body');
-    }
+  const user = await prisma.user.findUnique({
+    where: { id: req.user.id },
+    select: { id: true, email: true, name: true },
+  });
 
-    try {
-        const user = await prisma.user.update({
-            where: { email },
-            data: { name },
-        });
-        res.json(user);
-    } catch (error: any) {
-        if (error.code === 'P2025') {
-            return res.status(404).send('User not found');
-        }
-        console.error(error);
-        res.status(500).send('Something went wrong');
-    }
+  if (!user) {
+    return res.status(404).json({ message: 'User not found' });
+  }
+
+  return res.status(200).json({ user });
 };
+
+export const logoutUser = async (req: Request, res: Response) => {
+     return res.status(200).json({ message: 'Logged out successfully' });
+}
