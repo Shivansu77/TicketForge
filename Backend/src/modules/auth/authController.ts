@@ -2,9 +2,10 @@ import express, { Request, Response } from 'express';
 import { prisma } from '../../lib/prisma';
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
+import { jwtSecret } from '../../config/env';
 
 export const register = async (req: Request, res: Response) => {
-  const { email, name , password } = req.body;
+  const { email, name , password , role } = req.body;
 
   if (!email || !password) {
     return res.status(400).json({ message: 'Email and password are required' });
@@ -13,6 +14,9 @@ export const register = async (req: Request, res: Response) => {
   const existingUser = await prisma.user.findUnique({
     where: { email },
   });
+  if (!role) {
+    return res.status(400).json({ message: 'Role is required' });
+  }
 
   if (existingUser) {
     return res.status(400).json({ message: 'User already exists' });
@@ -21,7 +25,7 @@ export const register = async (req: Request, res: Response) => {
     const hashedPassword = await bcrypt.hash(password, 10);
     
     await prisma.user.create({
-      data: { email, name, password: hashedPassword },
+      data: { email, name, password: hashedPassword, role },
     });
 
     res.send(`user created successfully ${name} ${email}`);
@@ -59,8 +63,8 @@ export const loginUser = async (req: Request, res: Response) => {
 
     // 4. Generate a JWT token so the user stays authenticated
     const token = jwt.sign(
-      { userId: person.id, email: person.email },
-      process.env.JWT_SECRET as string,
+      { id: person.id, email: person.email, role: person.role },
+      jwtSecret,
       { expiresIn: '1h' }
     );
 

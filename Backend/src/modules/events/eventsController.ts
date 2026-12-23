@@ -23,11 +23,16 @@ export const createEvent = async (req: Request, res: Response) => {
     });
   }
 
+  const organizerId = req.user?.id;
+  if (!organizerId) {
+    return res.status(401).json({ message: "Authentication required" });
+  }
+
   try {
     const event = await prisma.event.create({
       data: {
         ...parsed.data,
-        organizerId: req.user!.id, // from auth middleware
+        organizerId,
       },
     });
 
