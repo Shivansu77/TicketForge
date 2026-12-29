@@ -86,8 +86,7 @@ export const loginUser = async (req: Request, res: Response) => {
 
 export const getAllUsers = async (req: Request, res: Response) => {
     const users = await prisma.user.findMany();
-    const html = users.map((e) => `<h1>${e.name} (${e.email})</h1>`).join(' ');
-    res.send(html);
+    return res.status(200).json(users);
 };
 
 export const logoutUser = async (req: Request, res: Response) => {
