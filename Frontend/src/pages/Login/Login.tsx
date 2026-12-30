@@ -1,4 +1,5 @@
 import { useState, type ChangeEvent, type SubmitEvent } from "react";
+import { Link } from "react-router";
 
 const Login = () => {
     const [form, setForm] = useState({ email: "", password: "" });
@@ -29,7 +30,7 @@ const Login = () => {
             }
 
             localStorage.setItem("token", data.token);
-            window.location.href = "/dashboard";
+            window.location.href = "/";
         } catch {
             setError("Could not reach the server");
         } finally {
@@ -85,6 +86,13 @@ const Login = () => {
                         {loading ? "Logging in..." : "Login"}
                     </button>
                 </form>
+
+                <p className="mt-4 text-center text-sm text-gray-500">
+                    Don&apos;t have an account?{" "}
+                    <Link to="/register" className="font-medium text-gray-900 hover:underline">
+                        Register
+                    </Link>
+                </p>
             </div>
         </div>
     );
