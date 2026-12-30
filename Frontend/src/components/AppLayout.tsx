@@ -16,9 +16,16 @@ export default function AppLayout() {
             Dashboard
           </Link>
           {user?.role === "ADMIN" && (
+            <div className="flex gap-2">
             <Link to="/getAllUsers" className="hover:underline">
               All Users
             </Link>
+            <Link to="/create-event" className="cursor-pointer hover:underline">
+              Create Event
+            </Link>
+            <Link to="ShowEvents" className="cursor-pointer hover:underline">showEvents</Link>
+            </div>
+            
           )}
           <button onClick={logout} className="rounded bg-black px-3 py-1.5 text-white">
             Logout
